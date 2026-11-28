@@ -507,5 +507,69 @@ export const ArchitectureDiagram: React.FC<Props> = ({ diagramId }) => {
           <line x1="428" y1="136" x2="456" y2="136" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow8)" />
         </svg>
       );
+
+    case 'go-ecs-agui-passthrough':
+      return (
+        <svg viewBox="0 0 720 300" role="img" aria-label="React SPA × 既存 Go ECS（認証＆AG-UIパススルー）× AgentCore Runtime (TS) の構成図">
+          <defs>
+            <marker id="arrow9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+          </defs>
+
+          {/* Left: React SPA */}
+          <rect x="14" y="68" width="144" height="164" rx="10" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="1.4" />
+          <text x="86" y="96" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-primary)">React SPA</text>
+          <text x="86" y="114" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Vite + CopilotKit / A2UI</text>
+          <rect x="26" y="128" width="120" height="40" rx="6" fill="var(--bg-subtle)" />
+          <text x="86" y="146" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-primary)">自社認証 Cookie/Token</text>
+          <text x="86" y="160" textAnchor="middle" fontSize="9" fill="var(--text-muted)">POST /api/v2/agui</text>
+          <rect x="26" y="176" width="120" height="42" rx="6" fill="var(--tip-bg)" stroke="var(--tip-border)" />
+          <text x="86" y="194" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--tip-title)">AG-UI SSE 受信</text>
+          <text x="86" y="209" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">承認UI・動的カード描画</text>
+
+          {/* Middle: ALB + Existing Go ECS */}
+          <rect x="190" y="18" width="268" height="264" rx="10" fill="var(--note-bg)" stroke="var(--note-border)" strokeWidth="1.5" />
+          <text x="324" y="42" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--note-title)">ALB + 既存 Go ECS サービス</text>
+          <text x="324" y="58" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">ALB Idle Timeout 300s+ / SSE Keep-Alive</text>
+
+          <rect x="206" y="72" width="236" height="48" rx="7" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
+          <text x="324" y="92" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">1. 自社 Go 認証ミドルウェア</text>
+          <text x="324" y="108" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">トークン検証 → userId 確定（偽装防止）</text>
+
+          <rect x="206" y="132" width="236" height="72" rx="7" fill="var(--bp-bg)" stroke="var(--bp-border)" />
+          <text x="324" y="152" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--bp-title)">2. 新ルート: /api/v2/agui (パススルー)</text>
+          <text x="324" y="169" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">ECS タスクロール (SigV4) で Runtime 呼出</text>
+          <text x="324" y="184" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">Custom-Actor-Id 付与 &amp; Flush() で SSE 転送</text>
+          <text x="324" y="198" textAnchor="middle" fontSize="9" fill="var(--text-muted)">WriteDeadline 解除 + 25秒ごと Heartbeat</text>
+
+          <rect x="206" y="216" width="236" height="50" rx="7" fill="var(--bg-subtle)" stroke="var(--border-subtle)" strokeDasharray="3 3" />
+          <text x="324" y="237" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-secondary)">既存ルート: /api/v1/chat (そのまま維持)</text>
+          <text x="324" y="254" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">既存 Gemini エージェント → 段階移行 (Strangler)</text>
+
+          {/* Right Top: AgentCore Runtime */}
+          <rect x="492" y="18" width="214" height="156" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+          <text x="599" y="42" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--accent-text)">AgentCore Runtime (TS)</text>
+          <text x="599" y="59" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">arm64 コンテナ / AG-UI 契約</text>
+          <rect x="506" y="72" width="186" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
+          <text x="599" y="91" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">Claude Agent SDK (TS)</text>
+          <text x="599" y="106" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Bedrock (Claude) + AG-UI Adapter</text>
+          <rect x="506" y="124" width="186" height="38" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
+          <text x="599" y="141" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-primary)">microVM セッション隔離</text>
+          <text x="599" y="155" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Actor-Id でユーザー単位分離</text>
+
+          {/* Right Bottom: Memory / Gateway / Policy */}
+          <rect x="492" y="192" width="214" height="90" rx="10" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="599" y="216" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text-primary)">AgentCore 周辺基盤</text>
+          <text x="599" y="236" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">Memory (STM / LTM)</text>
+          <text x="599" y="253" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">Gateway (MCP) + Identity (OAuth)</text>
+          <text x="599" y="270" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">Policy (Cedar) + Observability</text>
+
+          {/* Arrows */}
+          <line x1="158" y1="150" x2="188" y2="150" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow9)" />
+          <line x1="458" y1="130" x2="490" y2="105" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow9)" />
+          <line x1="599" y1="174" x2="599" y2="190" stroke="var(--accent)" strokeWidth="1.6" markerEnd="url(#arrow9)" />
+        </svg>
+      );
   }
 };

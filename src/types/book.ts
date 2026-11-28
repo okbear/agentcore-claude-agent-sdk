@@ -11,7 +11,8 @@ export type DiagramId =
   | 'design-patterns-overview'
   | 'roadmap-phases'
   | 'auth-protocols-map'
-  | 'generative-ui-stack';
+  | 'generative-ui-stack'
+  | 'go-ecs-agui-passthrough';
 
 export interface ParagraphBlock {
   type: 'paragraph';

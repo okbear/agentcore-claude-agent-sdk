@@ -209,6 +209,114 @@ function ApprovalGateRenderer() {
         },
       ],
     },
+    {
+      id: 'go-ecs-passthrough-architecture',
+      title: '9.5 実践構成案：React (Vite SPA) × 既存 Go ECS（自社認証＆AG-UIパススルー）× AgentCore Runtime',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'フロントエンドは Next.js である必要はなく、**素の React（Vite SPA）** で問題なく動きます。さらに「社内の認証ライブラリが Go のみ」「すでに既存のエージェント（例：Gemini ベース）が Go + ECS で稼働している」という現場では、**既存の Go ECS サービスに AG-UI パススルー用のルートを 1 本追加する構成**が最も低コストかつ安全に導入できます。',
+        },
+        {
+          type: 'diagram',
+          diagramId: 'go-ecs-agui-passthrough',
+          title: '図 9-2: React SPA × 既存 Go ECS（認証＆AG-UI SSE パススルー）× AgentCore Runtime (TS) 構成案',
+          caption:
+            '既存の Go 認証ミドルウェアと ALB/VPC 資産をそのまま活かしつつ、新ルート `/api/v2/agui` だけを AgentCore Runtime へ SigV4 パススルーすることで、既存エージェントからの段階移行（Strangler Fig）を実現します。',
+        },
+        {
+          type: 'code',
+          language: 'go',
+          filename: 'internal/handler/agui_proxy.go',
+          caption: '既存 Go ECS サービスに追加する AG-UI SSE パススルーハンドラー（ハートビート＆Flush 対応）',
+          code: `func (h *Handler) ProxyAGUI(w http.ResponseWriter, r *http.Request) {
+    // 1. 既存の自社 Go 認証ライブラリでユーザー検証
+    user, err := h.companyAuth.VerifyRequest(r)
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+
+    // 2. SSE ヘッダー設定 & WriteDeadline 解除（長時間タスクで切断させない）
+    w.Header().Set("Content-Type", "text/event-stream")
+    w.Header().Set("Cache-Control", "no-cache")
+    w.Header().Set("Connection", "keep-alive")
+    w.Header().Set("X-Accel-Buffering", "no")
+    rc := http.NewResponseController(w)
+    _ = rc.SetWriteDeadline(time.Time{})
+
+    // 3. ECS タスクロール (SigV4) で AgentCore Runtime (AG-UI) を呼び出す
+    //    クライアントからの Actor-Id 偽装を防ぐため Go 側で必ず上書き付与する
+    upstream, err := h.invokeAgentCoreAGUI(r.Context(), user.ID, r.Body)
+    if err != nil {
+        http.Error(w, "upstream error", http.StatusBadGateway)
+        return
+    }
+    defer upstream.Close()
+
+    // 4. ALB の 60 秒アイドル切断を防ぐための SSE コメントハートビート
+    done := make(chan struct{})
+    defer close(done)
+    var mu sync.Mutex
+    go func() {
+        ticker := time.NewTicker(25 * time.Second)
+        defer ticker.Stop()
+        for {
+            select {
+            case <-ticker.C:
+                mu.Lock()
+                _, _ = w.Write([]byte(": keep-alive\\n\\n"))
+                _ = rc.Flush()
+                mu.Unlock()
+            case <-done:
+                return
+            }
+        }
+    }()
+
+    // 5. AG-UI イベントストリームをチャンクごとに即座にフラッシュ転送
+    buf := make([]byte, 4096)
+    for {
+        n, readErr := upstream.Read(buf)
+        if n > 0 {
+            mu.Lock()
+            _, writeErr := w.Write(buf[:n])
+            _ = rc.Flush()
+            mu.Unlock()
+            if writeErr != nil {
+                return
+            }
+        }
+        if readErr != nil {
+            return
+        }
+    }
+}`,
+        },
+        {
+          type: 'checklist',
+          title: '既存 Go ECS パススルー導入時の4つの確認ポイント',
+          items: [
+            {
+              label: 'ECS タスクロールに IAM 権限を 1 つ追加',
+              detail: '既存 ECS タスクロールへ `bedrock-agentcore:InvokeAgentRuntime` を付与すれば、SigV4 でそのまま接続可能（固定キー不要）。',
+            },
+            {
+              label: 'ALB の Idle Timeout と SSE ハートビート',
+              detail: 'ALB 既定の 60 秒無通信切断を防ぐため、Idle Timeout を 300〜600 秒へ延長し、25 秒ごとの `: keep-alive\\n\\n` も併用する。',
+            },
+            {
+              label: 'Go `http.Server.WriteTimeout` のハンドラー単位解除',
+              detail: 'サーバー全体に `WriteTimeout` が設定されていても、SSE ハンドラー内で `SetWriteDeadline(time.Time{})` を呼んで長時間ストリームを保護する。',
+            },
+            {
+              label: '認証済み `userId` の上書き伝播',
+              detail: 'ブラウザから送られたヘッダーは信用せず、Go 認証ライブラリで確定した `user.ID` を `X-Amzn-Bedrock-AgentCore-Runtime-Custom-Actor-Id` に上書きして渡す。',
+            },
+          ],
+        },
+      ],
+    },
   ],
   quiz: [
     {
