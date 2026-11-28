@@ -4,11 +4,11 @@ export const ch09AuthAppendix: Chapter = {
   id: 'appendix-auth-protocols',
   number: '付録',
   part: 'Appendix · 認証・認可の基礎補講',
-  title: '認証・認可プロトコル早わかり — OAuth 2.0 / OIDC / SAML / SigV4',
+  title: '認証・認可の実践ガイド — OAuth 2.0 / OIDC / SAML / SigV4 とトークン管理',
   subtitle:
-    'AgentCore のドキュメントを読んでいると頻繁に出てくる OAuth 2.0、OIDC、JWT、SAML、AWS SigV4。「名前は聞くけど違いが曖昧…」というモヤモヤを、Muse型アプリの具体シーンに当てはめてスッキリ整理します。',
+    'AgentCore のドキュメントで頻出する OAuth 2.0、OIDC、JWT、SAML、AWS SigV4 に加え、Google Drive 連携のトークン管理、PKCE・JWKS・STS/Confused Deputy・Webhook 署名・Passkeys までを Muse型アプリの文脈で整理します。',
   readingMinutes: 12,
-  tags: ['OAuth 2.0', 'OIDC / JWT', 'SAML 2.0', 'AWS SigV4', '認証と認可'],
+  tags: ['OAuth 2.0 / PKCE', 'OIDC / JWT / JWKS', 'SAML 2.0', 'AWS SigV4 / STS', 'Token Vault'],
   keyTakeaways: [
     '「認証（誰かを確認）」と「認可（何をしてよいか許可）」の違いを明確に区別できる',
     'OAuth 2.0・OIDC・SAML 2.0・AWS SigV4 のそれぞれの役割と HTTP リクエスト上の見え方を理解する',
@@ -238,7 +238,7 @@ Authorization: AWS4-HMAC-SHA256 Credential=ASIA.../20261128/us-west-2/bedrock-ag
     },
     {
       id: 'google-drive-case-study',
-      title: 'A.7 実践ケーススタディ：AI に Google Drive アクセスを許可する全フローとトークン管理',
+      title: 'A.7 Google Drive 連携の実践フローと Token Vault によるトークン管理',
       blocks: [
         {
           type: 'paragraph',
@@ -324,7 +324,7 @@ async def list_recent_drive_files(*, access_token: str) -> list[dict]:
     },
     {
       id: 'extra-auth-mechanisms',
-      title: 'A.8 実務で押さえておきたい追加の認証・セキュリティ6大キーワード',
+      title: 'A.8 PKCE / JWKS / STS・Confused Deputy / Private Key JWT / Webhook 署名 / Passkeys',
       blocks: [
         {
           type: 'paragraph',
