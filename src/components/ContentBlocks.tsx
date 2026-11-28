@@ -237,6 +237,10 @@ export const ChapterQuiz: React.FC<{
 }> = ({ chapterId, questions }) => {
   const [answers, setAnswers] = useState<Record<number, number>>({});
 
+  React.useEffect(() => {
+    setAnswers({});
+  }, [chapterId]);
+
   return (
     <section className="quiz-box" aria-label="理解度チェック">
       <h3 className="quiz-header">理解度チェック</h3>
@@ -249,7 +253,7 @@ export const ChapterQuiz: React.FC<{
         return (
           <div key={`${chapterId}-q-${qIdx}`} className="quiz-item">
             <p className="quiz-q">
-              Q{qIdx + 1}. {q.question}
+              Q{qIdx + 1}. {renderRichText(q.question)}
             </p>
             <div className="quiz-options">
               {q.options.map((opt, oIdx) => {
@@ -268,7 +272,7 @@ export const ChapterQuiz: React.FC<{
                       setAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))
                     }
                   >
-                    {opt}
+                    {renderRichText(opt)}
                   </button>
                 );
               })}

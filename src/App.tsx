@@ -170,6 +170,7 @@ export const App: React.FC = () => {
         <main className="main-area">
           {activeChapter ? (
             <ChapterView
+              key={activeChapter.id}
               chapter={activeChapter}
               prevChapter={prevChapter}
               nextChapter={nextChapter}

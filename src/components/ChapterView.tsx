@@ -77,7 +77,7 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
       ))}
 
       {chapter.quiz.length > 0 && (
-        <ChapterQuiz chapterId={chapter.id} questions={chapter.quiz} />
+        <ChapterQuiz key={chapter.id} chapterId={chapter.id} questions={chapter.quiz} />
       )}
 
       <footer className="chapter-footer">
