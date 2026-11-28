@@ -9,7 +9,8 @@ export type DiagramId =
   | 'gateway-identity-flow'
   | 'defense-in-depth'
   | 'design-patterns-overview'
-  | 'roadmap-phases';
+  | 'roadmap-phases'
+  | 'auth-protocols-map';
 
 export interface ParagraphBlock {
   type: 'paragraph';

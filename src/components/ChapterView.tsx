@@ -31,7 +31,9 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
     <article className="reader-column">
       <header className="chapter-header">
         <div className="chapter-meta-row">
-          <span className="chapter-num-label">Chapter {chapter.number}</span>
+          <span className="chapter-num-label">
+            {chapter.id.startsWith('appendix') ? `Appendix · ${chapter.number}` : `Chapter ${chapter.number}`}
+          </span>
           <span className="chapter-part-label">{chapter.part}</span>
           <span className="reading-time">
             <Clock size={13} />

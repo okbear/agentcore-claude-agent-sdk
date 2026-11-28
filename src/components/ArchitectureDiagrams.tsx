@@ -388,5 +388,68 @@ export const ArchitectureDiagram: React.FC<Props> = ({ diagramId }) => {
           <line x1="530" y1="91" x2="554" y2="91" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow6)" />
         </svg>
       );
+
+    case 'auth-protocols-map':
+      return (
+        <svg viewBox="0 0 720 310" role="img" aria-label="Muse型アプリにおけるOIDC・SAML・OAuth 2.0・SigV4の使い分け全体マップ">
+          <defs>
+            <marker id="arrow7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+          </defs>
+
+          {/* Enterprise IdP (SAML) */}
+          <rect x="16" y="18" width="154" height="68" rx="8" fill="var(--bg-subtle)" stroke="var(--border-strong)" />
+          <text x="93" y="42" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--text-primary)">企業 IdP (Okta / Entra)</text>
+          <text x="93" y="60" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">社内SSO / 従業員アカウント</text>
+          <text x="93" y="74" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--bp-title)">SAML 2.0 (XML) で連携</text>
+
+          {/* User + App */}
+          <rect x="16" y="122" width="154" height="84" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="93" y="148" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-primary)">ユーザー / アプリ</text>
+          <text x="93" y="167" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">iOS / Web フロントエンド</text>
+          <text x="93" y="185" textAnchor="middle" fontSize="9.5" fill="var(--accent-text)">OIDC でログイン → JWT取得</text>
+
+          {/* Cognito / Auth Broker */}
+          <rect x="210" y="18" width="168" height="68" rx="8" fill="var(--note-bg)" stroke="var(--note-border)" />
+          <text x="294" y="42" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--note-title)">Amazon Cognito / IdP</text>
+          <text x="294" y="60" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">SAML を吸収して OIDC JWT を発行</text>
+          <text x="294" y="74" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">(ID Token + Access Token)</text>
+
+          {/* AgentCore Runtime & Gateway */}
+          <rect x="210" y="122" width="234" height="168" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+          <text x="327" y="146" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--accent-text)">AgentCore Runtime / Gateway</text>
+
+          <rect x="226" y="160" width="202" height="48" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
+          <text x="327" y="180" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">Inbound Auth (OIDC / JWT検証)</text>
+          <text x="327" y="196" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">Authorization: Bearer &lt;JWT&gt;</text>
+
+          <rect x="226" y="220" width="202" height="54" rx="6" fill="var(--bp-bg)" stroke="var(--bp-border)" />
+          <text x="327" y="240" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--bp-title)">AgentCore Identity (Token Vault)</text>
+          <text x="327" y="256" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">IAMロール(STS) + 外部OAuthトークン保管</text>
+
+          {/* Right Top: AWS Services (SigV4) */}
+          <rect x="498" y="42" width="206" height="102" rx="10" fill="var(--tip-bg)" stroke="var(--tip-border)" strokeWidth="1.4" />
+          <text x="601" y="66" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--tip-title)">AWS 内部サービス群</text>
+          <text x="601" y="86" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">Bedrock (Claude) / AgentCore Memory</text>
+          <text x="601" y="102" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">S3 / DynamoDB / Lambda</text>
+          <text x="601" y="124" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--tip-title)">認証方式: AWS SigV4 署名</text>
+
+          {/* Right Bottom: External SaaS (OAuth 2.0 3LO) */}
+          <rect x="498" y="176" width="206" height="114" rx="10" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="1.4" />
+          <text x="601" y="200" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-primary)">外部 SaaS / 個人アプリ</text>
+          <text x="601" y="220" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">Gmail / Google Calendar</text>
+          <text x="601" y="236" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">Slack / Notion / GitHub</text>
+          <text x="601" y="258" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--accent-text)">認可方式: OAuth 2.0 (3LO)</text>
+          <text x="601" y="274" textAnchor="middle" fontSize="9" fill="var(--text-muted)">ユーザー同意済みの Access Token</text>
+
+          {/* Arrows */}
+          <line x1="170" y1="52" x2="208" y2="52" stroke="var(--accent)" strokeWidth="1.6" markerEnd="url(#arrow7)" />
+          <line x1="93" y1="122" x2="220" y2="86" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="3 3" markerEnd="url(#arrow7)" />
+          <line x1="170" y1="176" x2="208" y2="176" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow7)" />
+          <line x1="444" y1="148" x2="496" y2="98" stroke="var(--tip-border)" strokeWidth="1.8" markerEnd="url(#arrow7)" />
+          <line x1="444" y1="242" x2="496" y2="242" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow7)" />
+        </svg>
+      );
   }
 };

@@ -90,7 +90,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onClick={() => onSelectChapter(ch.id)}
               >
                 <div className="chapter-card-left">
-                  <span className="chapter-card-num">Ch.{ch.number}</span>
+                  <span className="chapter-card-num">
+                    {ch.id.startsWith('appendix') ? ch.number : `Ch.${ch.number}`}
+                  </span>
                   <div>
                     <div className="chapter-card-part">{ch.part}</div>
                     <h3 className="chapter-card-title">{ch.title}</h3>
