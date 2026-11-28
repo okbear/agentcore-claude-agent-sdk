@@ -236,6 +236,92 @@ Authorization: AWS4-HMAC-SHA256 Credential=ASIA.../20261128/us-west-2/bedrock-ag
         },
       ],
     },
+    {
+      id: 'google-drive-case-study',
+      title: 'A.7 実践ケーススタディ：AI に Google Drive アクセスを許可する全フローとトークン管理',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: '具体例として「ユーザー個人の Google Drive から企画書を読んで要約する」機能を Muse型アプリに実装する場合、使うべき方式は **OAuth 2.0（3LO: Authorization Code Flow）** です。アプリへのログイン自体は **OIDC** で行い、Drive へのアクセス権限だけを後からオンデマンドに **OAuth 2.0 (3LO)** で取得する二段構えがベストプラクティスです。',
+        },
+        {
+          type: 'list',
+          ordered: true,
+          items: [
+            {
+              lead: '事前準備（開発者）',
+              text: 'Google Cloud Console で OAuth 2.0 クライアントを作成し、**AgentCore Identity の Credential Provider（Google）** に Client ID / Client Secret と最小権限スコープ（例：`https://www.googleapis.com/auth/drive.readonly`）を登録します。',
+            },
+            {
+              lead: '初回アクセス（未連携時）',
+              text: 'ユーザーが「Drive の企画書を要約して」と依頼すると、AgentCore Identity は Token Vault に有効なトークンが無いことを検知し、**セッションに紐づいた Google 同意 URL** を返します。アプリ UI に「Google Drive を連携する」ボタンを出し、ユーザーが Google 画面で許可します。',
+            },
+            {
+              lead: 'トークンの自動保管（Token Vault）',
+              text: '同意が完了すると、AgentCore Identity が裏側で認可コードを **Access Token（約1時間有効）** と **Refresh Token（長期有効）** に交換し、**AWS KMS で暗号化して Token Vault に保管**します。アプリ側の DB にトークンを書く必要はありません。',
+            },
+            {
+              lead: '2回目以降と自動リフレッシュ',
+              text: '次回以降は Token Vault が自動で有効な Access Token を取り出して Google Drive API 呼び出しの `Authorization: Bearer ...` ヘッダーに差し込みます。1時間経って Access Token が切れても、Token Vault が Refresh Token を使って裏側で自動更新してくれます。',
+            },
+          ],
+        },
+        {
+          type: 'code',
+          language: 'python',
+          filename: 'agent/google_drive_tool.py',
+          caption: 'AgentCore Identity の @requires_access_token で Google Drive トークンを安全に注入する例',
+          code: `import httpx
+from bedrock_agentcore.identity.auth import requires_access_token
+
+@requires_access_token(
+    provider_name="google-drive-oauth",
+    scopes=["https://www.googleapis.com/auth/drive.readonly"],
+    auth_flow="USER_FEDERATION",  # OAuth 2.0 3LO（ユーザー同意フロー）
+    on_auth_url=lambda url: print(f"ユーザーに提示する同意URL: {url}"),
+)
+async def list_recent_drive_files(*, access_token: str) -> list[dict]:
+    """
+    access_token は Token Vault から実行時に自動注入される。
+    この値を LLM のプロンプトやログへ出力してはいけない。
+    """
+    async with httpx.AsyncClient() as client:
+        res = await client.get(
+            "https://www.googleapis.com/drive/v3/files",
+            params={"pageSize": 10, "fields": "files(id, name, modifiedTime)"},
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        res.raise_for_status()
+        return res.json().get("files", [])`,
+        },
+        {
+          type: 'checklist',
+          title: 'Google Drive 等外部トークン管理の5つの鉄則',
+          items: [
+            {
+              label: 'LLM にトークンを絶対に見せない',
+              detail: 'Access Token や Refresh Token をツールの返り値・プロンプト・ログに含めない。Gateway または `@requires_access_token` 内で HTTP ヘッダーにだけ直接注入する。',
+            },
+            {
+              label: '最小権限スコープから始める',
+              detail: 'いきなり全権限（`drive`）を求めず、閲覧だけなら `drive.readonly`、アプリ作成ファイル限定なら `drive.file` に絞る。',
+            },
+            {
+              label: '自前 DB に平文保存しない',
+              detail: '暗号化・鍵ローテーション・自動リフレッシュを自前実装すると事故の元。**AgentCore Identity Token Vault（KMS 暗号化）** へ委譲する。',
+            },
+            {
+              label: '失効（`invalid_grant`）時の再連携導線を用意する',
+              detail: 'ユーザーが Google 側で連携解除したりパスワード変更をすると Refresh Token は失効する。失効を検知したらエラーで落とさず、再度同意 URL を提示する UX にする。',
+            },
+            {
+              label: 'Google の OAuth アプリ審査を早めに見積もる',
+              detail: '`drive.readonly` 等の制限付きスコープを一般公開アプリで使う場合、Google のセキュリティ審査（CASA 等）が必要になる。まずは `drive.file` やテストユーザー枠で MVP を検証するのが現実的。',
+            },
+          ],
+        },
+      ],
+    },
   ],
   quiz: [
     {
