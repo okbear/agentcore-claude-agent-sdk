@@ -228,7 +228,7 @@ function ApprovalGateRenderer() {
           type: 'code',
           language: 'go',
           filename: 'internal/handler/agui_proxy.go',
-          caption: '既存 Go ECS サービスに追加する AG-UI SSE パススルーハンドラー（ハートビート＆Flush 対応）',
+          caption: '既存 Go ECS サービスに追加する純粋な AG-UI SSE パススルーハンドラー（ハートビートは Runtime 側から送信）',
           code: `func (h *Handler) ProxyAGUI(w http.ResponseWriter, r *http.Request) {
     // 1. 既存の自社 Go 認証ライブラリでユーザー検証
     user, err := h.companyAuth.VerifyRequest(r)
@@ -254,38 +254,15 @@ function ApprovalGateRenderer() {
     }
     defer upstream.Close()
 
-    // 4. ALB の 60 秒アイドル切断を防ぐための SSE コメントハートビート
-    done := make(chan struct{})
-    defer close(done)
-    var mu sync.Mutex
-    go func() {
-        ticker := time.NewTicker(25 * time.Second)
-        defer ticker.Stop()
-        for {
-            select {
-            case <-ticker.C:
-                mu.Lock()
-                _, _ = w.Write([]byte(": keep-alive\\n\\n"))
-                _ = rc.Flush()
-                mu.Unlock()
-            case <-done:
-                return
-            }
-        }
-    }()
-
-    // 5. AG-UI イベントストリームをチャンクごとに即座にフラッシュ転送
+    // 4. Runtime 側からの AG-UI イベント（および : keep-alive）をそのままチャンク転送
     buf := make([]byte, 4096)
     for {
         n, readErr := upstream.Read(buf)
         if n > 0 {
-            mu.Lock()
-            _, writeErr := w.Write(buf[:n])
-            _ = rc.Flush()
-            mu.Unlock()
-            if writeErr != nil {
+            if _, writeErr := w.Write(buf[:n]); writeErr != nil {
                 return
             }
+            _ = rc.Flush()
         }
         if readErr != nil {
             return
@@ -302,8 +279,8 @@ function ApprovalGateRenderer() {
               detail: '既存 ECS タスクロールへ `bedrock-agentcore:InvokeAgentRuntime` を付与すれば、SigV4 でそのまま接続可能（固定キー不要）。',
             },
             {
-              label: 'ALB の Idle Timeout と SSE ハートビート',
-              detail: 'ALB 既定の 60 秒無通信切断を防ぐため、Idle Timeout を 300〜600 秒へ延長し、25 秒ごとの `: keep-alive\\n\\n` も併用する。',
+              label: 'ハートビートは Runtime (TS) 側から送信＋ALB Idle Timeout 調整',
+              detail: 'Runtime 側から 20〜25 秒ごとに `: keep-alive\\n\\n` を送ることで「Runtime ↔ Go ECS ↔ ALB ↔ ブラウザ」の全区間を延命し、上流ハングの隠蔽も防ぐ。初回起動待ち対策として ALB の Idle Timeout も 120〜300 秒へ延ばしておく。',
             },
             {
               label: 'Go `http.Server.WriteTimeout` のハンドラー単位解除',

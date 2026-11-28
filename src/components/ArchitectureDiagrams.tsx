@@ -541,7 +541,7 @@ export const ArchitectureDiagram: React.FC<Props> = ({ diagramId }) => {
           <text x="324" y="152" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--bp-title)">2. 新ルート: /api/v2/agui (パススルー)</text>
           <text x="324" y="169" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">ECS タスクロール (SigV4) で Runtime 呼出</text>
           <text x="324" y="184" textAnchor="middle" fontSize="9" fill="var(--text-secondary)">Custom-Actor-Id 付与 &amp; Flush() で SSE 転送</text>
-          <text x="324" y="198" textAnchor="middle" fontSize="9" fill="var(--text-muted)">WriteDeadline 解除 + 25秒ごと Heartbeat</text>
+          <text x="324" y="198" textAnchor="middle" fontSize="9" fill="var(--text-muted)">WriteDeadline 解除（純粋プロキシ）</text>
 
           <rect x="206" y="216" width="236" height="50" rx="7" fill="var(--bg-subtle)" stroke="var(--border-subtle)" strokeDasharray="3 3" />
           <text x="324" y="237" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-secondary)">既存ルート: /api/v1/chat (そのまま維持)</text>
@@ -553,7 +553,7 @@ export const ArchitectureDiagram: React.FC<Props> = ({ diagramId }) => {
           <text x="599" y="59" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">arm64 コンテナ / AG-UI 契約</text>
           <rect x="506" y="72" width="186" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
           <text x="599" y="91" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">Claude Agent SDK (TS)</text>
-          <text x="599" y="106" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Bedrock (Claude) + AG-UI Adapter</text>
+          <text x="599" y="106" textAnchor="middle" fontSize="9" fill="var(--text-muted)">AG-UI Adapter + 25秒 Heartbeat</text>
           <rect x="506" y="124" width="186" height="38" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
           <text x="599" y="141" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--text-primary)">microVM セッション隔離</text>
           <text x="599" y="155" textAnchor="middle" fontSize="9" fill="var(--text-muted)">Actor-Id でユーザー単位分離</text>
