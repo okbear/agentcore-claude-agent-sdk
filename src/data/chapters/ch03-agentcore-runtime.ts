@@ -203,8 +203,46 @@ CMD ["node", "dist/index.js"]`,
       ],
     },
     {
+      id: 's3-filesystem-workspace',
+      title: '3.5 S3 ファイルシステムマウント — LLM に「永続する専用ローカル PC」を持たせる',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Claude Agent SDK の LLM から見ると、AgentCore Runtime の microVM 1 台は **自分専用の Linux ローカルマシン**（最大 2 vCPU / 8 GB メモリ / ローカルストレージ 1 GB）に見えます。ただし microVM のローカルディスクは **セッション終了時に丸ごと破棄される（エフェメラル）** ため、Muse型アプリのように「ユーザーが保存した資料や作業メモを翌日も引き継ぐ」には、S3 等をワークスペースとして永続化する設計が必要です。',
+        },
+        {
+          type: 'table',
+          caption: 'ユーザーワークスペース永続化の3つの実装パターン',
+          headers: ['方式', '仕組み', 'Pros / Cons と向いている用途'],
+          rows: [
+            [
+              '**1. Amazon S3 Files / EFS マネージドマウント**',
+              'Runtime の `--filesystem-configurations` に S3 Files（または EFS）のアクセスポイントを指定し、起動時に自動で `/mnt/...` へマウント',
+              '◎ コード 1 行目から POSIX ファイルとして利用可能。△ VPC 設定が必要。マルチエージェントでの共有ワークスペースや大容量ファイルに最適',
+            ],
+            [
+              '**2. コンテナ内 FUSE マウント**',
+              'Runtime の FUSE サポートを使い、セッション開始時に Mountpoint for Amazon S3 等でユーザー専用プレフィックスを動的マウント',
+              '◎ `actorId` ごとに動的なマウント先を切り替えやすい。△ コンテナ構成・FUSE 権限の設計が必要',
+            ],
+            [
+              '**3. セッション開始時 S3 Sync ＋ 終了時書き戻し**',
+              '起動時に `s3://bucket/{actorId}/` をローカル `/workspace` へ同期し、ターン終了・セッション終了時に変更分を S3 へ書き戻す',
+              '◎ VPC 不要・ローカルディスク速度で `ripgrep`/`git` が爆速・ユーザー分離が最も単純で確実。小〜中規模ワークスペース（〜数百 MB）の定番',
+            ],
+          ],
+        },
+        {
+          type: 'callout',
+          variant: 'warning',
+          title: 'マルチユーザー構成の落とし穴：共有マウントをそのまま `Bash` に見せない',
+          body: '全ユーザー共通の S3 Files マウントポイント（例：`/mnt/s3data`）をそのままエージェントへ渡すと、`Bash` ツールで `ls /mnt/s3data/other-user/` のように**他人のワークスペースを覗ける危険**があります。マルチユーザーアプリでは必ず ① `s3://muse-workspaces/{actorId}/` のように **ユーザー単位でプレフィックスを隔離してマウント／同期する**、② Claude Agent SDK の `cwd` をそのユーザー専用ディレクトリへ固定し、`PreToolUse` Hook で `../` 等のパス外アクセスをブロックする、の二段構えを徹底してください。',
+        },
+      ],
+    },
+    {
       id: 'cost-optimization',
-      title: '3.5 実運用で必ず知るべき課金構造とコスト最適化',
+      title: '3.6 実運用で必ず知るべき課金構造とコスト最適化',
       blocks: [
         {
           type: 'paragraph',
