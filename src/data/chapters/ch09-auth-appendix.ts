@@ -268,31 +268,37 @@ Authorization: AWS4-HMAC-SHA256 Credential=ASIA.../20261128/us-west-2/bedrock-ag
         },
         {
           type: 'code',
-          language: 'python',
-          filename: 'agent/google_drive_tool.py',
-          caption: 'AgentCore Identity の @requires_access_token で Google Drive トークンを安全に注入する例',
-          code: `import httpx
-from bedrock_agentcore.identity.auth import requires_access_token
+          language: 'typescript',
+          filename: 'src/tools/googleDriveTool.ts',
+          caption: 'AgentCore Identity (TypeScript SDK) の withAccessToken で Google Drive トークンを安全に注入する例',
+          code: `import { withAccessToken } from "bedrock-agentcore/identity";
 
-@requires_access_token(
-    provider_name="google-drive-oauth",
-    scopes=["https://www.googleapis.com/auth/drive.readonly"],
-    auth_flow="USER_FEDERATION",  # OAuth 2.0 3LO（ユーザー同意フロー）
-    on_auth_url=lambda url: print(f"ユーザーに提示する同意URL: {url}"),
-)
-async def list_recent_drive_files(*, access_token: str) -> list[dict]:
-    """
-    access_token は Token Vault から実行時に自動注入される。
-    この値を LLM のプロンプトやログへ出力してはいけない。
-    """
-    async with httpx.AsyncClient() as client:
-        res = await client.get(
-            "https://www.googleapis.com/drive/v3/files",
-            params={"pageSize": 10, "fields": "files(id, name, modifiedTime)"},
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-        res.raise_for_status()
-        return res.json().get("files", [])`,
+export const listRecentDriveFiles = withAccessToken(
+  {
+    providerName: "google-drive-oauth",
+    scopes: ["https://www.googleapis.com/auth/drive.readonly"],
+    authFlow: "USER_FEDERATION", // OAuth 2.0 3LO（ユーザー同意フロー）
+    onAuthUrl: async (url) => {
+      // 未連携時はこの同意URLをフロントエンドの承認カードへ通知する
+      console.info("ユーザーに提示する同意URL:", url);
+    },
+  },
+  async (_input: Record<string, never>, accessToken: string) => {
+    /**
+     * accessToken は Token Vault から実行時に自動注入される。
+     * この値を LLM のプロンプトやログへ出力してはいけない。
+     */
+    const res = await fetch(
+      "https://www.googleapis.com/drive/v3/files?pageSize=10&fields=files(id,name,modifiedTime)",
+      {
+        headers: { Authorization: \`Bearer \${accessToken}\` },
+      }
+    );
+    if (!res.ok) throw new Error(\`Google Drive API error: \${res.status}\`);
+    const data = (await res.json()) as { files?: Array<{ id: string; name: string }> };
+    return data.files ?? [];
+  }
+);`,
         },
         {
           type: 'checklist',
@@ -300,7 +306,7 @@ async def list_recent_drive_files(*, access_token: str) -> list[dict]:
           items: [
             {
               label: 'LLM にトークンを絶対に見せない',
-              detail: 'Access Token や Refresh Token をツールの返り値・プロンプト・ログに含めない。Gateway または `@requires_access_token` 内で HTTP ヘッダーにだけ直接注入する。',
+              detail: 'Access Token や Refresh Token をツールの返り値・プロンプト・ログに含めない。Gateway または `withAccessToken` 内で HTTP ヘッダーにだけ直接注入する。',
             },
             {
               label: '最小権限スコープから始める',

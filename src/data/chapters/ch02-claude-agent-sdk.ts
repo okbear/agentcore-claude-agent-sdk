@@ -110,82 +110,60 @@ export const ch02ClaudeAgentSdk: Chapter = {
     },
     {
       id: 'bedrock-quickstart',
-      title: '2.3 Amazon Bedrock 経由での実装パターン（Python / TypeScript）',
+      title: '2.3 Amazon Bedrock 経由での実装パターン（TypeScript メイン / Python 参考）',
       blocks: [
         {
           type: 'paragraph',
-          text: 'AWS AgentCore 上で Claude Agent SDK を動かす場合、Anthropic API キーを直接管理するのではなく、**Amazon Bedrock 経由（IAM ロール認証）**で Claude モデルを呼び出すのがベストプラクティスです。環境変数 `CLAUDE_CODE_USE_BEDROCK=1` を有効にするだけで切り替えられます。',
+          text: 'Claude Agent SDK は Claude Code 本体と同じ **TypeScript（`@anthropic-ai/claude-agent-sdk`）が一次開発のメイン** であり、最新機能や Zod 連携・型定義が最優先で提供されます。AWS AgentCore 上で動かす場合は、Anthropic API キーを直接持たず **Amazon Bedrock 経由（IAM ロール認証）** で呼び出すのがベストプラクティスです。環境変数 `CLAUDE_CODE_USE_BEDROCK=1` を有効にするだけで切り替えられます。',
         },
         {
           type: 'tabs',
           tabs: [
             {
-              label: 'Python (AgentCore 推奨)',
+              label: 'TypeScript (メイン・推奨)',
               summary:
-                'AWS AgentCore の Python SDK (`bedrock-agentcore`) と最も親和性が高い構成です。Hooks と Subagents を組み込んだ最小例を示します。',
-              language: 'python',
-              code: `import os
-import anyio
-from claude_agent_sdk import (
-    query,
-    ClaudeAgentOptions,
-    AgentDefinition,
-    HookMatcher,
-)
-
-# 1. Amazon Bedrock 経由で Claude を利用する設定
-os.environ["CLAUDE_CODE_USE_BEDROCK"] = "1"
-os.environ["AWS_REGION"] = "us-west-2"
-os.environ["ANTHROPIC_MODEL"] = "global.anthropic.claude-sonnet-4-5-20250929-v1:0"
-
-# 2. 破壊的操作を検知する PreToolUse Hook
-async def guard_external_actions(input_data, tool_use_id, context):
-    tool_name = input_data.get("tool_name", "")
-    if tool_name in {"mcp__gateway__send_email", "mcp__gateway__book_flight"}:
-        return {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": "外部送信・予約はユーザーの明示的承認が必要です。",
-            }
-        }
-    return {}
-
-async def run_muse_agent(user_prompt: str, session_id: str | None = None):
-    options = ClaudeAgentOptions(
-        system_prompt="あなたはユーザー専属のパーソナルAI秘書です。",
-        allowed_tools=["Read", "Write", "WebSearch", "Task"],
-        resume=session_id,
-        agents={
-            "researcher": AgentDefinition(
-                description="Web検索と情報整理に特化した調査サブエージェント",
-                prompt="一次情報を優先し、出典URL付きで簡潔に要点をまとめてください。",
-                tools=["WebSearch", "WebFetch"],
-            ),
-        },
-        hooks={
-            "PreToolUse": [HookMatcher(matcher="mcp__gateway__.*", hooks=[guard_external_actions])]
-        },
-    )
-
-    async for message in query(prompt=user_prompt, options=options):
-        yield message`,
-            },
-            {
-              label: 'TypeScript (Node.js)',
-              summary:
-                'フロントエンドや BFF と同じ TypeScript で統一したい場合は `@anthropic-ai/claude-agent-sdk` を使用します。',
+                'フロントエンド（Next.js / Expo）や AWS CDK と同じ TypeScript で統一できる最もモダンな構成です。Hooks・Subagents・`canUseTool` を組み込んだ実践例を示します。',
               language: 'typescript',
-              code: `import { query } from "@anthropic-ai/claude-agent-sdk";
+              code: `import { query, type HookCallback } from "@anthropic-ai/claude-agent-sdk";
 
-// 環境変数 CLAUDE_CODE_USE_BEDROCK=1, AWS_REGION=us-west-2 を設定済みとする
-export async function runMuseAgent(prompt: string, sessionId?: string) {
+// 1. Amazon Bedrock 経由で Claude を利用する設定（IAM ロール認証）
+process.env.CLAUDE_CODE_USE_BEDROCK = "1";
+process.env.AWS_REGION ??= "us-west-2";
+process.env.ANTHROPIC_MODEL ??= "global.anthropic.claude-sonnet-4-5-20250929-v1:0";
+
+// 2. 破壊的操作を検知する PreToolUse Hook
+const guardExternalActions: HookCallback = async (input) => {
+  const toolName = "tool_name" in input ? String(input.tool_name) : "";
+  if (toolName === "mcp__gateway__send_email" || toolName === "mcp__gateway__book_flight") {
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: "外部送信・予約はユーザーの明示的承認が必要です。",
+      },
+    };
+  }
+  return {};
+};
+
+export async function* runMuseAgent(prompt: string, sessionId?: string) {
   const stream = query({
     prompt,
     options: {
       systemPrompt: "あなたはユーザー専属のパーソナルAI秘書です。",
       allowedTools: ["Read", "Write", "WebSearch", "Task"],
       resume: sessionId,
+      agents: {
+        researcher: {
+          description: "Web検索と情報整理に特化した調査サブエージェント",
+          prompt: "一次情報を優先し、出典URL付きで簡潔に要点をまとめてください。",
+          tools: ["WebSearch", "WebFetch"],
+          model: "haiku",
+        },
+      },
+      hooks: {
+        PreToolUse: [{ matcher: "mcp__gateway__.*", hooks: [guardExternalActions] }],
+      },
       canUseTool: async (toolName, input) => {
         if (toolName.startsWith("mcp__gateway__send_")) {
           return {
@@ -199,9 +177,37 @@ export async function runMuseAgent(prompt: string, sessionId?: string) {
   });
 
   for await (const message of stream) {
-    console.log(message);
+    yield message;
   }
 }`,
+            },
+            {
+              label: 'Python (参考)',
+              summary:
+                'データ分析ライブラリや Python 資産が厚いチーム向けに `claude-agent-sdk`（Python 版）も提供されています。',
+              language: 'python',
+              code: `import os
+from claude_agent_sdk import query, ClaudeAgentOptions, AgentDefinition
+
+os.environ["CLAUDE_CODE_USE_BEDROCK"] = "1"
+os.environ["AWS_REGION"] = "us-west-2"
+os.environ["ANTHROPIC_MODEL"] = "global.anthropic.claude-sonnet-4-5-20250929-v1:0"
+
+async def run_muse_agent(user_prompt: str, session_id: str | None = None):
+    options = ClaudeAgentOptions(
+        system_prompt="あなたはユーザー専属のパーソナルAI秘書です。",
+        allowed_tools=["Read", "Write", "WebSearch", "Task"],
+        resume=session_id,
+        agents={
+            "researcher": AgentDefinition(
+                description="Web検索と情報整理に特化した調査サブエージェント",
+                prompt="一次情報を優先し、出典URL付きで簡潔に要点をまとめてください。",
+                tools=["WebSearch", "WebFetch"],
+            ),
+        },
+    )
+    async for message in query(prompt=user_prompt, options=options):
+        yield message`,
             },
           ],
         },

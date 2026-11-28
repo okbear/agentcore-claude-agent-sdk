@@ -58,21 +58,21 @@ export const ch07DesignPatterns: Chapter = {
                 '**最小権限の分離**: 調査 Subagent には `WebSearch` のみ、予定確認 Subagent には読み取り専用カレンダーツールのみを許可し、書き込み権限をメインに限定する。',
                 '**モデル最適化**: サブエージェントに高速・低コストな Haiku モデルを指定することで、並列実行時のレイテンシとコストを大幅に削減できる。',
               ],
-              language: 'python',
-              code: `agents = {
-    "flight_researcher": AgentDefinition(
-        description="フライト候補と価格を調査する専門エージェント",
-        prompt="条件に合う上位3便を比較表で返してください。",
-        tools=["WebSearch", "WebFetch"],
-        model="haiku",
-    ),
-    "calendar_checker": AgentDefinition(
-        description="ユーザーの空き時間と移動制約を確認する専門エージェント",
-        prompt="指定期間の空き枠と前後の移動時間を箇条書きで返してください。",
-        tools=["mcp__agentcore_gateway__google_calendar__list_events"],
-        model="haiku",
-    ),
-}`,
+              language: 'typescript',
+              code: `const agents = {
+  flight_researcher: {
+    description: "フライト候補と価格を調査する専門エージェント",
+    prompt: "条件に合う上位3便を比較表で返してください。",
+    tools: ["WebSearch", "WebFetch"],
+    model: "haiku" as const,
+  },
+  calendar_checker: {
+    description: "ユーザーの空き時間と移動制約を確認する専門エージェント",
+    prompt: "指定期間の空き枠と前後の移動時間を箇条書きで返してください。",
+    tools: ["mcp__agentcore_gateway__google_calendar__list_events"],
+    model: "haiku" as const,
+  },
+};`,
             },
             {
               label: '03. HITL 承認ゲート',

@@ -81,47 +81,48 @@ export const ch05AgentcoreGatewayIdentity: Chapter = {
     },
     {
       id: 'sdk-gateway-code',
-      title: '5.4 Claude Agent SDK から AgentCore Gateway に接続する',
+      title: '5.4 Claude Agent SDK (TypeScript) から AgentCore Gateway に接続する',
       blocks: [
         {
           type: 'paragraph',
-          text: 'AgentCore Gateway は標準の Streamable HTTP MCP サーバーとして振る舞うため、Claude Agent SDK の `mcp_servers` オプションに URL とユーザーの認証ヘッダーを渡すだけで接続できます。',
+          text: 'AgentCore Gateway は標準の Streamable HTTP MCP サーバーとして振る舞うため、Claude Agent SDK の `mcpServers` オプションに URL とユーザーの認証ヘッダーを渡すだけで接続できます。',
         },
         {
           type: 'code',
-          language: 'python',
-          filename: 'agent/gateway_client.py',
-          caption: 'Claude Agent SDK から AgentCore Gateway (MCP) へ接続する設定例',
-          code: `from claude_agent_sdk import query, ClaudeAgentOptions
+          language: 'typescript',
+          filename: 'src/gatewayClient.ts',
+          caption: 'Claude Agent SDK (TypeScript) から AgentCore Gateway (MCP) へ接続する設定例',
+          code: `import { query } from "@anthropic-ai/claude-agent-sdk";
 
-GATEWAY_MCP_URL = "https://muse-gateway-abc123.gateway.bedrock-agentcore.us-west-2.amazonaws.com/mcp"
+const GATEWAY_MCP_URL =
+  "https://muse-gateway-abc123.gateway.bedrock-agentcore.us-west-2.amazonaws.com/mcp";
 
-async def run_with_gateway(user_prompt: str, user_jwt_token: str):
-    options = ClaudeAgentOptions(
-        system_prompt=(
-            "あなたはパーソナルAI秘書です。外部アプリ操作が必要な場合は、"
-            "まず Gateway のツール検索で適切なツールを見つけてから実行してください。"
-        ),
-        mcp_servers={
-            "agentcore_gateway": {
-                "type": "http",
-                "url": GATEWAY_MCP_URL,
-                "headers": {
-                    # Inbound JWT を渡すことで Gateway がユーザー本人を識別し、
-                    # Policy 評価および Token Vault からの OAuth トークン取得を行う
-                    "Authorization": f"Bearer {user_jwt_token}",
-                },
-            }
+export async function* runWithGateway(userPrompt: string, userJwtToken: string) {
+  const stream = query({
+    prompt: userPrompt,
+    options: {
+      systemPrompt:
+        "あなたはパーソナルAI秘書です。外部アプリ操作が必要な場合は、" +
+        "まず Gateway のツール検索で適切なツールを見つけてから実行してください。",
+      mcpServers: {
+        agentcore_gateway: {
+          type: "http",
+          url: GATEWAY_MCP_URL,
+          headers: {
+            // Inbound JWT を渡すことで Gateway がユーザー本人を識別し、
+            // Policy 評価および Token Vault からの OAuth トークン取得を行う
+            Authorization: \`Bearer \${userJwtToken}\`,
+          },
         },
-        allowed_tools=[
-            "Read",
-            "Write",
-            "mcp__agentcore_gateway__*",
-        ],
-    )
+      },
+      allowedTools: ["Read", "Write", "mcp__agentcore_gateway__*"],
+    },
+  });
 
-    async for message in query(prompt=user_prompt, options=options):
-        yield message`,
+  for await (const message of stream) {
+    yield message;
+  }
+}`,
         },
         {
           type: 'callout',

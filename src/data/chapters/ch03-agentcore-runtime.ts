@@ -65,57 +65,63 @@ export const ch03AgentcoreRuntime: Chapter = {
     },
     {
       id: 'runtime-code-pattern',
-      title: '3.3 BedrockAgentCoreApp で Claude Agent SDK をホストする',
+      title: '3.3 BedrockAgentCoreApp (TypeScript) で Claude Agent SDK をホストする',
       blocks: [
         {
           type: 'paragraph',
-          text: 'Python で AgentCore Runtime 用のエージェントを実装するには、公式 SDK `bedrock-agentcore` の `BedrockAgentCoreApp` を使います。`@app.entrypoint` デコレータを付けた関数が HTTP プロトコル契約（`/invocations` および `/ping`）を自動で公開してくれます。',
+          text: 'TypeScript で AgentCore Runtime 用のエージェントを実装するには、公式 npm パッケージ `bedrock-agentcore` の `BedrockAgentCoreApp` を使います。Zod による `requestSchema` バリデーションと、AgentCore Runtime の HTTP プロトコル契約（`POST /invocations` および `GET /ping`）・SSE ストリーミングを標準サポートしています。',
         },
         {
           type: 'code',
-          language: 'python',
-          filename: 'agent/main.py',
-          caption: 'AgentCore Runtime 上で Claude Agent SDK をストリーミング実行する基本構造',
-          code: `import os
-from bedrock_agentcore.runtime import BedrockAgentCoreApp
-from claude_agent_sdk import query, ClaudeAgentOptions
+          language: 'typescript',
+          filename: 'src/index.ts',
+          caption: 'bedrock-agentcore (TypeScript SDK) 上で Claude Agent SDK をストリーミング実行する基本構造',
+          code: `import { BedrockAgentCoreApp } from "bedrock-agentcore/runtime";
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
 
-os.environ["CLAUDE_CODE_USE_BEDROCK"] = "1"
-os.environ.setdefault("AWS_REGION", "us-west-2")
+process.env.CLAUDE_CODE_USE_BEDROCK = "1";
+process.env.AWS_REGION ??= "us-west-2";
 
-app = BedrockAgentCoreApp()
+const requestSchema = z.object({
+  prompt: z.string().min(1),
+  claudeSessionId: z.string().optional(),
+});
 
-@app.entrypoint
-async def invoke(payload: dict, context):
-    """
-    AgentCore Runtime からの呼び出しエントリポイント。
-    async generator として yield すると SSE ストリーミング応答になる。
-    """
-    user_prompt = payload.get("prompt", "")
-    # Runtime のセッションIDと Claude SDK のセッションIDを対応づける
-    runtime_session_id = getattr(context, "session_id", None)
-    claude_session_id = payload.get("claude_session_id")
+const app = new BedrockAgentCoreApp({
+  invocationHandler: {
+    requestSchema,
+    process: async function* (request, context) {
+      // Runtime のセッションIDと Claude SDK のセッションIDを対応づける
+      const runtimeSessionId = context.sessionId;
 
-    options = ClaudeAgentOptions(
-        system_prompt="あなたは Muse 型パーソナルAI秘書です。簡潔かつ正確に実行してください。",
-        allowed_tools=["Read", "Write", "WebSearch", "Task"],
-        resume=claude_session_id,
-    )
+      const stream = query({
+        prompt: request.prompt,
+        options: {
+          systemPrompt:
+            "あなたは Muse 型パーソナルAI秘書です。簡潔かつ正確に実行してください。",
+          allowedTools: ["Read", "Write", "WebSearch", "Task"],
+          resume: request.claudeSessionId,
+        },
+      });
 
-    async for event in query(prompt=user_prompt, options=options):
+      for await (const event of stream) {
         yield {
-            "runtime_session_id": runtime_session_id,
-            "event": event,
-        }
+          runtimeSessionId,
+          event,
+        };
+      }
+    },
+  },
+});
 
-if __name__ == "__main__":
-    app.run()`,
+app.run();`,
         },
         {
           type: 'callout',
           variant: 'tip',
-          title: 'デプロイは AgentCore CLI / Direct Code Deployment で最小化',
-          body: 'Docker イメージを手動管理することもできますが、最新の開発フローでは `agentcore` CLI（または Python / Node.js の Direct Code Deployment）を使うことで、コンテナビルド・ECR プッシュ・IAM 設定・バージョニング＆エンドポイント作成までを一気通貫で自動化できます。',
+          title: '高速起動の最新ベストプラクティス：Runtime V2 と Direct Code Deployment',
+          body: 'Node.js 22+ 向けの **Direct Code Deployment** や `agentcore` CLI を使えば Docker 手動管理なしでデプロイできます。さらに `platformVersion: "V2"` を有効にすると、デプロイ時にコンテナをスナップショット化して各セッションへ高速復元できるため、コールドスタートを約2秒前後まで短縮しつつ未使用メモリの回収によるコスト削減も得られます。',
         },
       ],
     },

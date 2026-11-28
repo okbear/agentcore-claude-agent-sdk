@@ -11,7 +11,7 @@ export const ch08RoadmapReference: Chapter = {
   tags: ['ロードマップ', 'ディレクトリ構成', 'チェックリスト', 'リファレンス'],
   keyTakeaways: [
     'Phase 1（ローカルMVP）から Phase 4（本番運用・評価自動化）までの現実的な開発ステップを描く',
-    'Python（AgentCore Runtime）× TypeScript（フロント/BFF）× IaC（CDK/Terraform）の推奨リポジトリ構成を把握する',
+    'フロントエンド・AgentCore Runtime・AWS CDK をすべて TypeScript で統一する推奨モノレポ構成を把握する',
     'リリース前に確認すべきセキュリティ・コスト・運用の落とし穴チェックリストを手元に残す',
   ],
   sections: [
@@ -36,11 +36,11 @@ export const ch08RoadmapReference: Chapter = {
           items: [
             {
               lead: 'Phase 1（Week 1–2）: ローカル MVP で思考ループを磨く',
-              text: '手元で `claude-agent-sdk` + `CLAUDE_CODE_USE_BEDROCK=1` を動かし、システムプロンプト・Built-in Tools・Skills（`.claude/skills/`）・Subagents・`PreToolUse` Hook の感触を掴む。',
+              text: '手元で `@anthropic-ai/claude-agent-sdk` + `CLAUDE_CODE_USE_BEDROCK=1` を動かし、システムプロンプト・Built-in Tools・Skills（`.claude/skills/`）・Subagents・`PreToolUse` Hook の感触を掴む。',
             },
             {
               lead: 'Phase 2（Week 3–4）: AgentCore Runtime & Memory へ載せる',
-              text: '`BedrockAgentCoreApp` でラップして AgentCore Runtime へデプロイ。さらに AgentCore Memory（STM + User Preference / Semantic LTM）を接続し、「昨日の会話を覚えている」体験を実現する。',
+              text: '`bedrock-agentcore`（TypeScript SDK）の `BedrockAgentCoreApp` でラップして AgentCore Runtime へデプロイ。さらに AgentCore Memory（STM + User Preference / Semantic LTM）を接続し、「昨日の会話を覚えている」体験を実現する。',
             },
             {
               lead: 'Phase 3（Week 5–6）: Gateway・Identity・Policy で外部連携と安全境界を固める',
@@ -56,36 +56,40 @@ export const ch08RoadmapReference: Chapter = {
     },
     {
       id: 'recommended-structure',
-      title: '8.2 推奨リポジトリ構成（モノレポ・リファレンス）',
+      title: '8.2 推奨リポジトリ構成（フルスタック TypeScript モノレポ）',
       blocks: [
         {
           type: 'paragraph',
-          text: 'エージェント本体（Python / AgentCore Runtime）、ユーザー向け UI（Next.js / React Native）、およびインフラ定義（AWS CDK / Policy）を 1 つのモノレポで管理すると、ツールスキーマや承認プロトコルの変更を安全に同期できます。',
+          text: 'エージェント本体（TypeScript / AgentCore Runtime）、ユーザー向け UI（Next.js / Expo）、共通型パッケージ（Zod スキーマ）、およびインフラ定義（AWS CDK）を **すべて TypeScript のモノレポ** で統一すると、リクエスト型や承認プロトコルをエンドツーエンドで型安全に共有できます。',
         },
         {
           type: 'code',
           language: 'text',
           filename: 'repository-layout',
-          caption: 'Muse型パーソナルAIエージェントの推奨モノレポ構成',
+          caption: 'Muse型パーソナルAIエージェントのフルスタック TypeScript モノレポ構成',
           code: `muse-personal-agent/
 ├── apps/
 │   ├── web/                       # Next.js / Vercel (チャットUI・承認カード・同意フロー)
 │   └── mobile/                    # React Native / Expo (Push通知・音声入力)
+├── packages/
+│   └── shared-schema/             # 共通の Zod スキーマ（承認イベント・ストリーミング型）
 ├── services/
-│   └── agent-runtime/             # Python + AgentCore Runtime (microVM)
-│       ├── main.py                # BedrockAgentCoreApp エントリポイント
-│       ├── memory_bridge.py       # AgentCore Memory (STM/LTM) 連携
-│       ├── hooks.py               # PreToolUse / PostToolUse / HITL 制御
-│       ├── subagents.py           # 調査・予定確認・起案サブエージェント定義
+│   └── agent-runtime/             # Node.js 22+ / TypeScript + AgentCore Runtime
+│       ├── src/
+│       │   ├── index.ts           # BedrockAgentCoreApp エントリポイント
+│       │   ├── memoryBridge.ts    # AgentCore Memory (STM/LTM) 連携
+│       │   ├── hooks.ts           # PreToolUse / PostToolUse / HITL 制御
+│       │   └── subagents.ts       # 調査・予定確認・起案サブエージェント定義
 │       ├── .claude/
 │       │   └── skills/            # ドメイン別 SKILL.md（旅行計画、議事録整理等）
-│       └── pyproject.toml         # claude-agent-sdk, bedrock-agentcore
+│       ├── agentcore.json         # Runtime 設定（header allowlist / Memory ID 等）
+│       └── package.json           # @anthropic-ai/claude-agent-sdk, bedrock-agentcore, zod
 ├── gateway/
 │   ├── openapi/                   # 外部API / 自社API の OpenAPI スキーマ
 │   └── policies/                  # AgentCore Policy (Dogwood / Cedar ルール)
 │       └── muse_safety.cedar
-├── infra/                         # AWS CDK (TypeScript) / Terraform
-│   ├── runtime-stack.ts           # AgentCore Runtime + IAM + VPC
+├── infra/                         # AWS CDK (TypeScript)
+│   ├── runtime-stack.ts           # AgentCore Runtime (V2) + IAM + VPC
 │   ├── memory-stack.ts            # AgentCore Memory + KMS CMK + Strategies
 │   ├── gateway-stack.ts           # AgentCore Gateway + Identity + Policy Engine
 │   └── scheduler-stack.ts         # EventBridge Scheduler (先回り提案用)
