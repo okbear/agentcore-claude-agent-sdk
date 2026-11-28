@@ -7,7 +7,7 @@ export const ch09AuthAppendix: Chapter = {
   title: '認証・認可プロトコル早わかり — OAuth 2.0 / OIDC / SAML / SigV4',
   subtitle:
     'AgentCore のドキュメントを読んでいると頻繁に出てくる OAuth 2.0、OIDC、JWT、SAML、AWS SigV4。「名前は聞くけど違いが曖昧…」というモヤモヤを、Muse型アプリの具体シーンに当てはめてスッキリ整理します。',
-  readingMinutes: 9,
+  readingMinutes: 12,
   tags: ['OAuth 2.0', 'OIDC / JWT', 'SAML 2.0', 'AWS SigV4', '認証と認可'],
   keyTakeaways: [
     '「認証（誰かを確認）」と「認可（何をしてよいか許可）」の違いを明確に区別できる',
@@ -319,6 +319,75 @@ async def list_recent_drive_files(*, access_token: str) -> list[dict]:
               detail: '`drive.readonly` 等の制限付きスコープを一般公開アプリで使う場合、Google のセキュリティ審査（CASA 等）が必要になる。まずは `drive.file` やテストユーザー枠で MVP を検証するのが現実的。',
             },
           ],
+        },
+      ],
+    },
+    {
+      id: 'extra-auth-mechanisms',
+      title: 'A.8 実務で押さえておきたい追加の認証・セキュリティ6大キーワード',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'OAuth 2.0 / OIDC / SAML / SigV4 に加えて、AWS AgentCore や Muse型アプリを本番運用するときにドキュメントや実装で頻出する 6 つの仕組みを整理します。',
+        },
+        {
+          type: 'list',
+          items: [
+            {
+              lead: '1. PKCE（ピクシー: Proof Key for Code Exchange）',
+              text: 'スマホアプリや SPA で **OAuth 2.0 (3LO)** を使う際の必須の横取り対策です。認可リクエスト時にランダムな合言葉（`code_verifier`）のハッシュ値を先に送り、トークン交換時に元の合言葉を見せることで「途中で認可コードを盗んだ偽アプリ」を確実に弾きます。',
+            },
+            {
+              lead: '2. JWKS（JSON Web Key Set）',
+              text: 'AgentCore Gateway や Runtime が、受け取った **JWT の署名をローカルで高速検証するための公開鍵リスト**（例：`https://cognito-idp.../jwks.json`）。リクエストのたびに IdP へ問い合わせずに済むため、低遅延かつ安全に本人確認できます。',
+            },
+            {
+              lead: '3. AWS STS（一時クレデンシャル）と Confused Deputy 対策',
+              text: 'AWS 上では固定アクセスキーを使わず、IAM ロール経由で **STS** から数時間限定の鍵を自動発行します。さらに AgentCore のようなマネージドサービスに権限を委譲する際は、他人のアカウントからの呼び出しに悪用されないよう、信頼ポリシーに `aws:SourceAccount` / `aws:SourceArn` を指定する **Confused Deputy（混乱した代理人）対策** が必須です。',
+            },
+            {
+              lead: '4. Private Key JWT / mTLS（相互 TLS）',
+              text: '従来の OAuth では固定文字列の `Client Secret` を送りますが、より高セキュリティな環境では秘密鍵で署名した短命 JWT を送る **Private Key JWT**（AgentCore Identity も対応）や、クライアント側にも電子証明書を持たせる **mTLS** を使います。',
+            },
+            {
+              lead: '5. Webhook 署名検証（HMAC）',
+              text: '「Slack でメンションされたら AI が自動で返信案を作る」といったイベント駆動（プロアクティブ提案）では、外部サービスから自社 API へ **Webhook** が届きます。偽リクエストによる誤動作を防ぐため、共有シークレットで計算した **HMAC 署名ヘッダーの検証** とタイムスタンプ確認を必ず行います。',
+            },
+            {
+              lead: '6. Passkeys（WebAuthn / FIDO2）',
+              text: 'Muse のような個人向けアプリでは、パスワードの代わりに Face ID / Touch ID でログインする **Passkeys** が標準になりつつあります。Amazon Cognito もネイティブ対応しており、ログイン後は通常の **OIDC JWT** が発行されるため AgentCore 側とそのまま連携できます。',
+            },
+          ],
+        },
+        {
+          type: 'code',
+          language: 'json',
+          filename: 'iam/agentcore_trust_policy.json',
+          caption: 'Confused Deputy 対策（aws:SourceAccount / aws:SourceArn）を入れた IAM ロール信頼ポリシー例',
+          code: `{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "bedrock-agentcore.amazonaws.com" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "123456789012"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:*"
+        }
+      }
+    }
+  ]
+}`,
+        },
+        {
+          type: 'callout',
+          variant: 'best-practice',
+          title: 'まとめ：迷ったら「誰が・誰に・何のために」で切り分ける',
+          body: '① **人間 → アプリ** のログインは `Passkeys + OIDC (JWT / JWKS)`（法人SSOなら `SAML` を Cognito で吸収）、② **AI → 外部アプリ** の代理操作は `OAuth 2.0 3LO + PKCE`（トークン保管は `Token Vault`）、③ **AI → AWS内部** は `IAMロール (STS + Confused Deputy対策) + SigV4`、④ **外部アプリ → 自社API** の通知受信は `Webhook HMAC署名検証`――この4分類だけ頭に入れておけば、ほとんどの認証設計で迷わなくなります。',
         },
       ],
     },
