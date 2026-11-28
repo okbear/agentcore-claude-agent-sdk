@@ -7,6 +7,7 @@ import { ch05AgentcoreGatewayIdentity } from './chapters/ch05-agentcore-gateway-
 import { ch06GovernanceObservability } from './chapters/ch06-governance-observability';
 import { ch07DesignPatterns } from './chapters/ch07-design-patterns';
 import { ch08RoadmapReference } from './chapters/ch08-roadmap-reference';
+import { ch09GenerativeUi } from './chapters/ch09-generative-ui';
 import { ch09AuthAppendix } from './chapters/ch09-auth-appendix';
 
 export const BOOK_CHAPTERS: Chapter[] = [
@@ -18,5 +19,6 @@ export const BOOK_CHAPTERS: Chapter[] = [
   ch06GovernanceObservability,
   ch07DesignPatterns,
   ch08RoadmapReference,
+  ch09GenerativeUi,
   ch09AuthAppendix,
 ];

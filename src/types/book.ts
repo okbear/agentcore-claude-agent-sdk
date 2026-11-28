@@ -10,7 +10,8 @@ export type DiagramId =
   | 'defense-in-depth'
   | 'design-patterns-overview'
   | 'roadmap-phases'
-  | 'auth-protocols-map';
+  | 'auth-protocols-map'
+  | 'generative-ui-stack';
 
 export interface ParagraphBlock {
   type: 'paragraph';

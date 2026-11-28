@@ -451,5 +451,61 @@ export const ArchitectureDiagram: React.FC<Props> = ({ diagramId }) => {
           <line x1="444" y1="242" x2="496" y2="242" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow7)" />
         </svg>
       );
+
+    case 'generative-ui-stack':
+      return (
+        <svg viewBox="0 0 720 275" role="img" aria-label="Claude Agent SDK × AgentCore Runtime × AG-UI × A2UI 1.0 の Generative UI 構成図">
+          <defs>
+            <marker id="arrow8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+          </defs>
+
+          {/* Left: AgentCore Runtime (AG-UI Protocol) */}
+          <rect x="16" y="20" width="236" height="232" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="1.5" />
+          <text x="134" y="44" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--accent-text)">AgentCore Runtime (AG-UI)</text>
+          <text x="134" y="60" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">protocol: AG-UI（認証・隔離・スケール自動化）</text>
+
+          <rect x="30" y="74" width="208" height="72" rx="7" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
+          <text x="134" y="96" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-primary)">Claude Agent SDK (TS)</text>
+          <text x="134" y="114" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">思考ループ・ツール実行・Subagents</text>
+          <text x="134" y="130" textAnchor="middle" fontSize="9.5" fill="var(--accent-text)">+ A2UI 宣言的UI生成ツール</text>
+
+          <rect x="30" y="158" width="208" height="78" rx="7" fill="var(--bp-bg)" stroke="var(--bp-border)" />
+          <text x="134" y="180" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--bp-title)">AG-UI Adapter (@ag-ui)</text>
+          <text x="134" y="198" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">SDKイベントを標準AG-UIイベントへ変換</text>
+          <text x="134" y="214" textAnchor="middle" fontSize="9" fill="var(--text-muted)">TEXT / TOOL_CALL / STATE_DELTA / A2UI</text>
+
+          {/* Middle: Transport Stream */}
+          <rect x="282" y="66" width="146" height="140" rx="9" fill="var(--note-bg)" stroke="var(--note-border)" strokeDasharray="4 3" />
+          <text x="355" y="92" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--note-title)">AG-UI ストリーム</text>
+          <text x="355" y="112" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">SSE 双方向イベント</text>
+          <text x="355" y="136" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">① 状態同期 (Shared State)</text>
+          <text x="355" y="154" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">② A2UI JSONL UI定義</text>
+          <text x="355" y="172" textAnchor="middle" fontSize="9.5" fill="var(--text-primary)">③ HITL 承認リクエスト</text>
+          <text x="355" y="192" textAnchor="middle" fontSize="9" fill="var(--text-muted)">← ユーザー操作を返送</text>
+
+          {/* Right: Frontend (React / Expo) */}
+          <rect x="458" y="20" width="246" height="232" rx="10" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="1.4" />
+          <text x="581" y="44" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--text-primary)">クライアント (Next.js / Expo)</text>
+          <text x="581" y="60" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">CopilotKit / A2UI Renderer</text>
+
+          <rect x="474" y="74" width="214" height="50" rx="7" fill="var(--tip-bg)" stroke="var(--tip-border)" />
+          <text x="581" y="95" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--tip-title)">自社デザインシステム・カタログ</text>
+          <text x="581" y="112" textAnchor="middle" fontSize="9.5" fill="var(--text-secondary)">承認カード / 日程ピッカー / 比較表</text>
+
+          <rect x="474" y="136" width="214" height="48" rx="7" fill="var(--bg-subtle)" stroke="var(--border-subtle)" />
+          <text x="581" y="156" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--text-primary)">安全境界：実行コードは受け取らない</text>
+          <text x="581" y="172" textAnchor="middle" fontSize="9.5" fill="var(--text-muted)">JSONデータのみを信頼済みUIで描画</text>
+
+          <rect x="474" y="196" width="214" height="42" rx="7" fill="var(--bg-subtle)" stroke="var(--border-subtle)" />
+          <text x="581" y="214" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-primary)">Web / iOS / Android で同一仕様</text>
+          <text x="581" y="229" textAnchor="middle" fontSize="9" fill="var(--text-muted)">ボタン押下 → 双方向アクション返送</text>
+
+          {/* Arrows */}
+          <line x1="252" y1="136" x2="280" y2="136" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow8)" />
+          <line x1="428" y1="136" x2="456" y2="136" stroke="var(--accent)" strokeWidth="1.8" markerEnd="url(#arrow8)" />
+        </svg>
+      );
   }
 };
