@@ -120,14 +120,91 @@ app.run();`,
         {
           type: 'callout',
           variant: 'tip',
-          title: '高速起動の最新ベストプラクティス：Runtime V2 と Direct Code Deployment',
-          body: 'Node.js 22+ 向けの **Direct Code Deployment** や `agentcore` CLI を使えば Docker 手動管理なしでデプロイできます。さらに `platformVersion: "V2"` を有効にすると、デプロイ時にコンテナをスナップショット化して各セッションへ高速復元できるため、コールドスタートを約2秒前後まで短縮しつつ未使用メモリの回収によるコスト削減も得られます。',
+          title: '高速起動の最新ベストプラクティス：Runtime V2（スナップショット復元）',
+          body: '`platformVersion: "V2"` を有効にすると、デプロイ時にコンテナ（または ZIP 環境）を一度初期化してスナップショット化し、各セッションへ高速復元できます。コールドスタートを約2秒前後まで短縮しつつ、未使用メモリの自動回収によるコスト削減も得られます。',
+        },
+      ],
+    },
+    {
+      id: 'deploy-comparison',
+      title: '3.4 デプロイ方式の比較：Direct Code Deployment (ZIP) vs コンテナ方式',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'AgentCore Runtime へのデプロイ方法は大きく **Direct Code Deployment（CodeZip / ZIP）** と **コンテナ方式（Docker / ECR）** の 2 種類があります。どちらも `BedrockAgentCoreApp` のコード自体は完全に同じまま切り替え可能です。',
+        },
+        {
+          type: 'table',
+          caption: 'Direct Code Deployment (ZIP) と コンテナ方式（Docker / CodeBuild）の Pros / Cons 比較',
+          headers: ['比較項目', 'Direct Code Deployment (ZIP)', 'コンテナ方式（Docker / ECR）'],
+          rows: [
+            [
+              '**デプロイ速度（2回目以降）**',
+              '◎ 約 10 秒と高速（S3 へ ZIP アップロードのみ）',
+              '○ 約 30 秒前後（イメージビルド＋ECR プッシュ）',
+            ],
+            [
+              '**パッケージサイズ上限**',
+              '△ 圧縮 250 MB / 展開 750 MB まで',
+              '◎ 最大 2 GB まで',
+            ],
+            [
+              '**OS ツール・CLI の追加**',
+              '✕ 不可（マネージド Node.js 22 環境固定）',
+              '◎ 自由（`git` / `jq` / `ripgrep` / `python3` 等を Dockerfile で同梱）',
+            ],
+            [
+              '**arm64 ネイティブ依存の扱い**',
+              '△ 手元が macOS / x86_64 だと `--arch=arm64 --platform=linux` や権限 `755` に注意が必要',
+              '◎ CodeBuild や `docker buildx` で Linux arm64 イメージを完全再現でき事故が起きにくい',
+            ],
+            [
+              '**Runtime V2 環境変数上限**',
+              '△ 1.5 KB まで',
+              '○ 2.5 KB まで（V1 はどちらも 4 KB）',
+            ],
+            [
+              '**運用の手軽さ**',
+              '◎ Docker・ECR 不要で学習コスト最小',
+              '○ `agentcore` CLI を使えばローカル Docker 不要で CodeBuild 自動ビルド可能',
+            ],
+          ],
+        },
+        {
+          type: 'callout',
+          variant: 'best-practice',
+          title: '結論：Claude Agent SDK × Muse型アプリのベストプラクティスは「コンテナ方式」',
+          body: 'AWS の一般的な推奨は「軽量エージェントなら ZIP から始め、必要に応じてコンテナへ」ですが、**Claude Agent SDK を使う場合は最初からコンテナ方式（`agentcore` CLI + CodeBuild による arm64 ビルド）を選ぶのがベストプラクティス**です。理由は3つ：① Claude Agent SDK はネイティブバイナリを同梱するため ZIP だと arm64 環境差異でハマりやすい、② `Bash` ツールや Skills スクリプトで使う `ripgrep` / `jq` / `git` 等を Dockerfile で確実に同梱できる、③ Runtime V2 を使えばコンテナでも起動速度は十分速い、ためです。逆に「`Bash` を一切使わず MCP Gateway 呼び出しだけの超軽量エージェント」なら ZIP が最速です。',
+        },
+        {
+          type: 'code',
+          language: 'dockerfile',
+          filename: 'services/agent-runtime/Dockerfile',
+          caption: 'TypeScript + Claude Agent SDK 向けの最小 arm64 Dockerfile 例',
+          code: `FROM --platform=linux/arm64 public.ecr.aws/docker/library/node:22-slim
+
+# Claude Agent SDK の Built-in Tools / Skills が活用する最小 CLI 群
+RUN apt-get update && apt-get install -y --no-install-recommends \\
+    ca-certificates curl git jq ripgrep \\
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+COPY dist ./dist
+COPY .claude ./.claude
+
+# AgentCore Runtime の標準ポート（8080）で待ち受け
+EXPOSE 8080
+ENV NODE_ENV=production
+CMD ["node", "dist/index.js"]`,
         },
       ],
     },
     {
       id: 'cost-optimization',
-      title: '3.4 実運用で必ず知るべき課金構造とコスト最適化',
+      title: '3.5 実運用で必ず知るべき課金構造とコスト最適化',
       blocks: [
         {
           type: 'paragraph',
